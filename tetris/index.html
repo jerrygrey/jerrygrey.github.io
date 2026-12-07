@@ -68,6 +68,7 @@
 
   board {
     background-color:var(--board-base);
+    contain:layout paint;
     background-image:
       linear-gradient(var(--board-grid) 1px, transparent 1px),
       linear-gradient(90deg, var(--board-grid) 1px, transparent 1px);
@@ -339,8 +340,10 @@
   
   tetromino {
     display:block;
+    left:0;
     position:absolute;
-    transition:top 120ms cubic-bezier(.2,.8,.2,1), left 120ms cubic-bezier(.2,.8,.2,1);
+    top:0;
+    transition:transform 120ms cubic-bezier(.2,.8,.2,1);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -356,7 +359,9 @@
     border-radius:6px;
     box-sizing:border-box;
     height:25px;
+    left:0;
     position:absolute;
+    top:0;
     width:25px;
     box-shadow:
       inset 2px 2px 0 rgba(255,255,255,.5),
@@ -712,6 +717,24 @@
   var game = function ( _size ) {
     
     this.size = _size;
+
+    this.boardElement = $('board').getElement();
+
+    this.nextPieceElement = $('#next-piece-shape').getElement();
+
+    this.levelNumberElement = $('#level-number').getElement();
+
+    this.progressBarElement = $('#level-progress-bar').getElement();
+
+    this.progressTrackElement = $('#level-progress').getElement();
+
+    this.linesToNextElement = $('#lines-to-next').getElement();
+
+    this.linesRequiredElement = $('#lines-required').getElement();
+
+    this.linesUnitElement = $('#lines-unit').getElement();
+
+    this.paletteSwatches = $('.palette-swatch').elements;
     
     this.gridSize = [ _size[0], _size[1]+4 ];
     
@@ -722,6 +745,8 @@
     this.tetrominoes = [];
     
     this.elements = [];
+
+    this.blockElements = [];
     
     this.grid = [];
     
@@ -800,8 +825,15 @@
 
     'showGameOver': function (  ) {
 
-      var _gameOver = $('board').createElement('div', {'id':'game-over', 'textContent':'Game Over!'});
-      var _newGame = $(_gameOver).createElement('button', {'type':'button', 'textContent':'New Game?'});
+      var _gameOver = document.createElement('div'),
+          _newGame = document.createElement('button');
+
+      _gameOver.id = 'game-over';
+      _gameOver.textContent = 'Game Over!';
+      _newGame.type = 'button';
+      _newGame.textContent = 'New Game?';
+      _gameOver.appendChild(_newGame);
+      tetris.boardElement.appendChild(_gameOver);
 
       clearTimeout(tetris.goTimer);
       clearTimeout(tetris.lineTimer);
@@ -820,8 +852,17 @@
 
       clearTimeout(tetris.goTimer);
       clearTimeout(tetris.lineTimer);
-      $('tetromino', $('board').getElement()).removeElements();
-      $('#game-over').removeElements();
+      var _gameOver = document.getElementById('game-over'),
+          _tetrominoes = tetris.boardElement.getElementsByTagName('tetromino'),
+          _count = _tetrominoes.length;
+
+      while (_count > 0) {
+        _tetrominoes[--_count].parentNode.removeChild(_tetrominoes[_count]);
+      }
+
+      if (_gameOver) {
+        _gameOver.parentNode.removeChild(_gameOver);
+      }
 
       window.tetris = new game(_size);
       window.tetris.start();
@@ -862,11 +903,13 @@
 
     'renderNextPiece': function ( _piece ) {
 
-      var _preview = $('#next-piece-shape').getElement(),
+      var _preview = tetris.nextPieceElement,
           _minX = 4, _minY = 4, _maxX = -1, _maxY = -1,
           _cx = 0, _cy = 0, _left, _top, _block;
 
-      $('block', _preview).removeElements();
+      while (_preview.firstChild) {
+        _preview.removeChild(_preview.firstChild);
+      }
       _preview.className = _piece.colour;
 
       while (_cy < 4) {
@@ -904,9 +947,10 @@
         while (_cx < 4) {
 
           if (_piece.shape[_cy][_cx] === 1) {
-            _block = $(_preview).createElement('block');
-            $(_block).css('left', (18 * _cx) + 'px');
-            $(_block).css('top', (18 * _cy) + 'px');
+            _block = document.createElement('block');
+            _block.style.left = (18 * _cx) + 'px';
+            _block.style.top = (18 * _cy) + 'px';
+            _preview.appendChild(_block);
           }
 
           _cx++;
@@ -978,10 +1022,10 @@
 
       var _linesInLevel, _linesRequired, _progress,
           _hue, _paletteHue, _paletteAccentHue, _paletteIndex = 0,
-          _levelNumber = $('#level-number').getElement(),
-          _progressBar = $('#level-progress-bar').getElement(),
-          _progressTrack = $('#level-progress').getElement(),
-          _paletteSwatches = $('.palette-swatch').elements;
+          _levelNumber = tetris.levelNumberElement,
+          _progressBar = tetris.progressBarElement,
+          _progressTrack = tetris.progressTrackElement,
+          _paletteSwatches = tetris.paletteSwatches;
 
       tetris.level = tetris.lines === 0 ? 1 : Math.floor((tetris.lines - 1) / 10) + 2;
       _linesRequired = tetris.level === 1 ? 1 : 10;
@@ -1010,9 +1054,9 @@
       }
 
       _levelNumber.textContent = tetris.level;
-      $('#lines-to-next').getElement().textContent = _linesInLevel;
-      $('#lines-required').getElement().textContent = _linesRequired;
-      $('#lines-unit').getElement().textContent = _linesRequired === 1 ? 'line' : 'lines';
+      tetris.linesToNextElement.textContent = _linesInLevel;
+      tetris.linesRequiredElement.textContent = _linesRequired;
+      tetris.linesUnitElement.textContent = _linesRequired === 1 ? 'line' : 'lines';
       _progressTrack.setAttribute('aria-valuemax', _linesRequired);
       _progressTrack.setAttribute('aria-valuenow', _linesInLevel);
       _progressBar.style.width = _progress + '%';
@@ -1151,7 +1195,8 @@
       
       'apply': function ( _new, _old ) {
         
-        var _cx = 0, _cy = 0, _blocks = [], _temp, _positions = [], _empty = true;
+        var _cx = 0, _cy = 0, _blocks = [], _temp, _positions = [], _empty = true,
+            _element, _block, _position, _count;
         
         if (_old) {
           
@@ -1202,13 +1247,13 @@
         }
         
         if (_empty) {
-          
-          $('block', tetris.elements[_new.number]).removeElements();
-          
-          $(tetris.elements[_new.number]).removeElements();
-          
-          tetris.elements[_new.number] = null;
-          
+
+          if (tetris.elements[_new.number]) {
+            tetris.elements[_new.number].parentNode.removeChild(tetris.elements[_new.number]);
+            tetris.elements[_new.number] = null;
+            tetris.blockElements[_new.number] = null;
+          }
+
           tetris.tetrominoes[_new.number] = null;
           
           return;
@@ -1217,65 +1262,47 @@
           tetris.tetrominoes[_new.number] = _new;
         }
         
-        /*var _template = '<pre>';
-        
-        $(tetris.grid).each(function ( _row, _rn ) {
+        _element = tetris.elements[_new.number];
+
+        if (_element === undefined) {
           
-          _template += _row.length;
+          _element = document.createElement('tetromino');
+          _element.id = 't' + _new.number;
+          tetris.elements[_new.number] = _element;
+          tetris.boardElement.appendChild(_element);
           
-          $(_row).each(function ( _block ) {
-            
-            if (_block === null) {
-              _template += '-';
-            } else {
-              _template += 0;
-            }
-            
-          });
-          
-          _template += _rn + "\n";
-          
-        });
-        
-        $('#temp').getElement().innerHTML = _template + '</pre>';*/
-        
-        if (tetris.elements[_new.number] === undefined) {
-          
-          tetris.elements[_new.number] = $('board').createElement('tetromino', {'id':'t' + _new.number});
-          
-          for (_temp = 1; _temp <= 4; _temp++) {
-            _blocks[_temp-1] = $(tetris.elements[_new.number]).createElement('block', {'id':'b' + _temp});
+          _blocks = [];
+          tetris.blockElements = tetris.blockElements || [];
+          tetris.blockElements[_new.number] = _blocks;
+
+          for (_temp = 0; _temp < 4; _temp++) {
+            _block = document.createElement('block');
+            _block.id = 'b' + (_temp + 1);
+            _blocks[_temp] = _block;
+            _element.appendChild(_block);
           }
           
         } else {
-          _blocks = $('block', tetris.elements[_new.number]).elements;
+          _blocks = tetris.blockElements[_new.number];
         }
         
-        $(tetris.elements[_new.number]).addClass(_new.colour);
+        _element.className = _new.colour;
+        _element.style.transform = 'translate(' + (25 * _new.position[0]) + 'px,' + (25 * (_new.position[1]-4)) + 'px)';
         
-        $(tetris.elements[_new.number]).css('top', (25 * (_new.position[1]-4)) + 'px');
-        
-        $(tetris.elements[_new.number]).css('left', (25 * _new.position[0]) + 'px');
-        
-        $(_blocks).each(function ( _block, _id ) {
-          
-          if (_positions[_id]) {
-            
-            $(_block).css('left', (25 * _positions[_id][0]) + 'px');
-            
-            $(_block).css('top', (25 * _positions[_id][1]) + 'px');
-            
-            if (((_new.position[1]-4)+_positions[_id][1]) < 0) {
-              $(_block).css('display', 'none');
-            } else {
-              $(_block).css('display', 'block');
-            }
-            
+        _count = 0;
+        while (_count < 4) {
+          _block = _blocks[_count];
+          _position = _positions[_count];
+
+          if (_position) {
+            _block.style.transform = 'translate(' + (25 * _position[0]) + 'px,' + (25 * _position[1]) + 'px)';
+            _block.style.display = ((_new.position[1]-4)+_position[1]) < 0 ? 'none' : 'block';
           } else {
-            $(_block).removeElements();
+            _block.style.display = 'none';
           }
           
-        });
+          _count++;
+        }
         
       }
       
