@@ -1,41 +1,83 @@
 <!doctype html>
 <html>
  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Block Party | Tetris</title>
 	<style>
   
   body {
-    background:#bbb;
-    font:400 16px/32px Verdana, sans-serif;
+    background:
+      radial-gradient(ellipse at 12% 0%, rgba(83, 91, 220, .07), transparent 32rem),
+      #f4f6fa;
+    color:#172033;
+    font:400 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height:100vh;
     margin:0;
-    padding:0
+    padding:32px 16px;
+    box-sizing:border-box;
   }
-  
-  #temp {
-    display:block;
-    position:absolute;
-    z-index:99;
+
+  .game-shell {
+    margin:0 auto;
+    max-width:760px;
+    width:100%;
   }
-  
+
+  .panel-label {
+    color:#6b7891;
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.18em;
+    margin:0 0 5px;
+    text-transform:uppercase;
+  }
+
+  .game-card {
+    background:#fff;
+    border:1px solid #e6eaf0;
+    border-radius:20px;
+    box-shadow:0 18px 52px rgba(27,39,64,.1);
+    padding:24px;
+  }
+
+  .game-layout {
+    align-items:center;
+    display:flex;
+    gap:28px;
+    justify-content:center;
+  }
+
+  .board-wrap {
+    flex:none;
+    height:500px;
+    position:relative;
+    width:350px;
+  }
+
   board {
-    background:#f1f1f1;
-    box-shadow:0 0 8px #999;
-    -moz-box-shadow:0 0 8px #999;
-    -webkit-box-shadow:0 0 8px #999;
+    background-color:#10172a;
+    background-image:
+      linear-gradient(rgba(164,184,218,.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(164,184,218,.075) 1px, transparent 1px);
+    background-size:25px 25px;
+    border-radius:12px;
+    box-shadow:0 16px 34px rgba(22,31,53,.2), inset 0 0 0 1px rgba(193,210,255,.15);
     display:block;
     height:500px;
-    left:50%;
-    margin:-250px 0 0 -175px;
-    position:absolute;
-    top:50%;
-    width:350px
+    overflow:hidden;
+    position:relative;
+    width:350px;
   }
 
   #game-over {
-    background:rgba(255,255,255,.9);
-    color:#a00;
-    font:bold 28px/1.2 Verdana,sans-serif;
+    animation:game-over-enter 320ms cubic-bezier(.16,1,.3,1) both;
+    background:rgba(10,15,29,.88);
+    backdrop-filter:blur(8px);
+    color:#ff8190;
+    font:800 28px/1.2 system-ui,sans-serif;
     left:0;
-    padding:20px 0;
+    padding:28px 0;
     position:absolute;
     text-align:center;
     top:50%;
@@ -43,63 +85,336 @@
     width:100%;
   }
 
+  @keyframes game-over-enter {
+    from {
+      opacity:0;
+      transform:translateY(calc(-50% + 14px)) scale(.97);
+    }
+
+    to {
+      opacity:1;
+      transform:translateY(-50%) scale(1);
+    }
+  }
+
   #game-over button {
+    background:#78e6c1;
+    border:0;
+    border-radius:10px;
+    color:#10251f;
     cursor:pointer;
     display:block;
-    font: bold 16px Verdana,sans-serif;
-    margin:16px auto 0;
-    padding:8px 16px;
+    font:700 14px system-ui,sans-serif;
+    margin:18px auto 0;
+    padding:10px 18px;
+    transition:background-color 120ms ease, transform 120ms ease;
+  }
+
+  #game-over button:hover {
+    background:#9af2d4;
+    transform:translateY(-2px);
+  }
+
+  #game-over button:focus-visible {
+    outline:3px solid #fff;
+    outline-offset:3px;
+  }
+
+  .guide-panel {
+    color:#172033;
+    width:240px;
+  }
+
+  .next-piece-panel {
+    align-items:center;
+    background:rgba(15,23,42,.84);
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(219,231,250,.16);
+    border-radius:14px;
+    box-shadow:0 8px 20px rgba(0,0,0,.24);
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:8px;
+    position:absolute;
+    right:12px;
+    top:12px;
+    z-index:2;
+  }
+
+  .next-piece-panel .panel-label {
+    color:#dce6f8;
+    font-size:9px;
+    margin:0;
+  }
+
+  .next-piece-well {
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:9px;
+    height:84px;
+    overflow:hidden;
+    position:relative;
+    width:84px;
+  }
+
+  .next-piece-well block {
+    border-radius:5px;
+    height:18px;
+    width:18px;
+    box-shadow:
+      inset 1px 1px 0 rgba(255,255,255,.5),
+      inset -2px -2px 0 rgba(0,0,0,.24),
+      0 2px 0 rgba(0,0,0,.28),
+      0 3px 4px rgba(0,0,0,.24);
+  }
+
+  .guide-panel h2 {
+    font-size:24px;
+    letter-spacing:-.04em;
+    margin:0 0 18px;
+  }
+
+  .level-card {
+    background:#f7f9fc;
+    border:1px solid #e6eaf0;
+    border-radius:12px;
+    margin-bottom:22px;
+    padding:14px;
+  }
+
+  .level-heading {
+    align-items:baseline;
+    display:flex;
+    justify-content:space-between;
+  }
+
+  .level-heading .panel-label {
+    margin:0;
+  }
+
+  .level-number {
+    color:#172033;
+    font-size:30px;
+    font-weight:800;
+    line-height:1;
+  }
+
+  .level-progress {
+    background:#e5eaf1;
+    border-radius:999px;
+    height:7px;
+    margin-top:12px;
+    overflow:hidden;
+  }
+
+  #level-progress-bar {
+    background:linear-gradient(90deg,#24b67a,#0c9461);
+    display:block;
+    height:100%;
+    transition:width 180ms ease;
+    width:0;
+  }
+
+  .level-caption {
+    color:#748096;
+    font-size:11px;
+    margin:8px 0 0;
+  }
+
+  .control-list {
+    border-bottom:1px solid #e9edf3;
+    border-top:1px solid #e9edf3;
+    display:grid;
+    gap:13px;
+    padding:16px 0;
+  }
+
+  .control-row {
+    align-items:center;
+    color:#667287;
+    display:flex;
+    font-size:13px;
+    justify-content:space-between;
+  }
+
+  .key-group {
+    display:flex;
+    gap:4px;
+  }
+
+  kbd {
+    align-items:center;
+    background:#f5f7fa;
+    border:1px solid #dfe5ed;
+    border-bottom-width:2px;
+    border-radius:7px;
+    color:#354258;
+    display:inline-flex;
+    font:700 12px/1 system-ui,sans-serif;
+    justify-content:center;
+    min-height:25px;
+    min-width:25px;
+    padding:0 5px;
+    box-sizing:border-box;
+  }
+
+  .tip {
+    background:#f0faf5;
+    border:1px solid #dcefe5;
+    border-radius:12px;
+    color:#526a60;
+    font-size:12px;
+    line-height:1.55;
+    margin-top:18px;
+    padding:12px;
+  }
+
+  .tip strong {
+    color:#23825c;
+    display:block;
+    font-size:10px;
+    letter-spacing:.14em;
+    margin-bottom:3px;
+    text-transform:uppercase;
+  }
+
+  .game-footer {
+    align-items:center;
+    color:#748096;
+    display:flex;
+    font-size:12px;
+    justify-content:space-between;
+    margin-top:20px;
+  }
+
+  .game-footer kbd {
+    background:#f0f3f7;
+    min-height:22px;
+    min-width:22px;
   }
   
   tetromino {
     display:block;
     position:absolute;
+    transition:top 120ms cubic-bezier(.2,.8,.2,1), left 120ms cubic-bezier(.2,.8,.2,1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    tetromino {
+      transition:none;
+    }
   }
   
   block {
     display:block;
-    background:#f1f1f1;
-    border-radius:8px;
-    -moz-border-radius:8px;
-    -webkit-border-radius:8px;
+    background:#b8c5e1;
+    border:1px solid rgba(255,255,255,.38);
+    border-radius:6px;
+    box-sizing:border-box;
     height:25px;
     position:absolute;
     width:25px;
+    box-shadow:
+      inset 2px 2px 0 rgba(255,255,255,.5),
+      inset -3px -3px 0 rgba(0,0,0,.24),
+      inset -1px -1px 0 rgba(0,0,0,.12),
+      0 3px 0 rgba(0,0,0,.28),
+      0 5px 8px rgba(0,0,0,.24);
   }
   
   tetromino.red block {
-    background-color:#a00;
-    box-shadow:5px 5px 5px #b00 inset
+    background:linear-gradient(145deg,#ff5968,#c91f3d);
   }
   
   tetromino.green block {
-    background-color:#0a0;
-    box-shadow:5px 5px 5px #0b0 inset
+    background:linear-gradient(145deg,#38d98b,#0d985c);
   }
   
   tetromino.blue block {
-    background-color:#00a;
-    box-shadow:5px 5px 5px #00b inset
+    background:linear-gradient(145deg,#5798ff,#2852d6);
   }
   
   tetromino.yellow block {
-    background-color:#aa0;
-    box-shadow:5px 5px 5px #bb0 inset
+    background:linear-gradient(145deg,#ffd43b,#dd9410);
   }
   
   tetromino.grey block {
-    background-color:#aaa;
-    box-shadow:5px 5px 5px #bbb inset
+    background:linear-gradient(145deg,#9aa8bf,#65748e);
   }
   
   tetromino.purple block {
-    background-color:#a0a;
-    box-shadow:5px 5px 5px #b0b inset
+    background:linear-gradient(145deg,#bd71ff,#7736cc);
   }
   
   tetromino.cyan block {
-    background-color:#0aa;
-    box-shadow:5px 5px 5px #0bb inset
+    background:linear-gradient(145deg,#35d7d1,#008f9e);
+  }
+
+  @media (max-width:680px) {
+    body {
+      padding:24px 12px;
+    }
+
+    .game-card {
+      padding:18px;
+    }
+
+    .game-layout {
+      flex-direction:column;
+      gap:22px;
+    }
+
+    .guide-panel {
+      width:min(350px,100%);
+    }
+
+    .control-list {
+      grid-template-columns:1fr 1fr;
+    }
+  }
+
+  @media (max-width:380px) {
+    .game-card {
+      padding:12px;
+    }
+
+    .board-wrap {
+      height:390px;
+      width:273px;
+    }
+
+    board {
+      transform:scale(.78);
+      transform-origin:top left;
+    }
+
+    .next-piece-panel {
+      transform:scale(.82);
+      transform-origin:top right;
+    }
+
+  }
+
+  @media (max-width:340px) {
+    .board-wrap {
+      height:350px;
+      width:245px;
+    }
+
+    board {
+      transform:scale(.7);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    tetromino, #game-over button, #level-progress-bar {
+      transition:none;
+    }
+
+    #game-over {
+      animation:none;
+    }
   }
   
 	</style>
@@ -358,6 +673,8 @@
     this.gridSize = [ _size[0], _size[1]+4 ];
     
     this.current = null;
+
+    this.nextPiece = null;
     
     this.tetrominoes = [];
     
@@ -365,7 +682,13 @@
     
     this.grid = [];
     
-    this.timeout = 300;
+    this.baseTimeout = 300;
+
+    this.timeout = this.baseTimeout;
+
+    this.level = 1;
+
+    this.lines = 0;
 
     this.paused = false;
 
@@ -415,6 +738,10 @@
     
     'start': function (  ) {
       
+      tetris.nextPiece = tetris.createNextPiece();
+      tetris.renderNextPiece(tetris.nextPiece);
+      tetris.updateProgress();
+
       setTimeout(tetris.line.check, tetris.timeout);
       
       tetris.go();
@@ -433,6 +760,83 @@
       });
 
     },
+
+    'createNextPiece': function (  ) {
+
+      var _shapeNumber = Math.floor(Math.random() * _shapes.length),
+          _rotation = Math.floor(Math.random() * 4),
+          _shape = _shapes[_shapeNumber];
+
+      while (_rotation > 0) {
+        _shape = this.tetromino.rotateShape(_shape);
+        _rotation--;
+      }
+
+      return {
+        colour: _colours[_shapeNumber],
+        shape: _shape
+      };
+
+    },
+
+    'renderNextPiece': function ( _piece ) {
+
+      var _preview = $('#next-piece-shape').getElement(),
+          _minX = 4, _minY = 4, _maxX = -1, _maxY = -1,
+          _cx = 0, _cy = 0, _left, _top, _block;
+
+      $('block', _preview).removeElements();
+      _preview.className = _piece.colour;
+
+      while (_cy < 4) {
+
+        _cx = 0;
+
+        while (_cx < 4) {
+
+          if (_piece.shape[_cy][_cx] === 1) {
+            _minX = Math.min(_minX, _cx);
+            _minY = Math.min(_minY, _cy);
+            _maxX = Math.max(_maxX, _cx);
+            _maxY = Math.max(_maxY, _cy);
+          }
+
+          _cx++;
+
+        }
+
+        _cy++;
+
+      }
+
+      _left = (84 - (_maxX - _minX + 1) * 18) / 2 - _minX * 18;
+      _top = (84 - (_maxY - _minY + 1) * 18) / 2 - _minY * 18;
+      $(_preview).css('left', _left + 'px');
+      $(_preview).css('top', _top + 'px');
+
+      _cy = 0;
+
+      while (_cy < 4) {
+
+        _cx = 0;
+
+        while (_cx < 4) {
+
+          if (_piece.shape[_cy][_cx] === 1) {
+            _block = $(_preview).createElement('block');
+            $(_block).css('left', (18 * _cx) + 'px');
+            $(_block).css('top', (18 * _cy) + 'px');
+          }
+
+          _cx++;
+
+        }
+
+        _cy++;
+
+      }
+
+    },
     
     'go': function (  ) {
       
@@ -448,27 +852,18 @@
           
           if (!tetris.isOver()) {
             
-            var _number, _position, _random = Math.random(), _n, _count = 0;
+            var _number, _position, _piece = tetris.nextPiece, _count = 0;
             
             _position = [ Math.floor(tetris.grid[0].length / 2) - 2, 0 ];
-            
-            _n = Math.floor(_random * _shapes.length);
+
+            tetris.nextPiece = tetris.createNextPiece();
+            tetris.renderNextPiece(tetris.nextPiece);
             
             _number = tetris.tetrominoes.length;
             
             tetris.current = _number;
             
-            tetris.tetrominoes[_number] = new tetromino(_position, _number, _colours[_n], _shapes[_n]);
-            
-            _n = Math.floor(_random * 4);
-            
-            if (_n !== 0 && _n !== 4) {
-              
-              for (_count = 0; _count < _n; _count++) {
-                tetris.tetromino.rotate(tetris.tetrominoes[_number]);
-              }
-              
-            }
+            tetris.tetrominoes[_number] = new tetromino(_position, _number, _piece.colour, _piece.shape);
 
             if (!tetris.tetromino.isLegal(tetris.tetrominoes[_number])) {
 
@@ -496,12 +891,22 @@
       
     },
     
-    'speedup': function (  ) {
-      
-      if (tetris.timeout > 50) {
-        tetris.timeout = tetris.timeout - 10;
-      }
-      
+    'updateProgress': function (  ) {
+
+      var _linesInLevel = tetris.lines % 10,
+          _progress = _linesInLevel * 10,
+          _levelNumber = $('#level-number').getElement(),
+          _progressBar = $('#level-progress-bar').getElement(),
+          _progressTrack = $('#level-progress').getElement();
+
+      tetris.level = Math.floor(tetris.lines / 10) + 1;
+      tetris.timeout = Math.max(50, tetris.baseTimeout - (tetris.level - 1) * 25);
+
+      _levelNumber.textContent = tetris.level;
+      $('#lines-to-next').getElement().textContent = _linesInLevel;
+      _progressTrack.setAttribute('aria-valuenow', _linesInLevel);
+      _progressBar.style.width = _progress + '%';
+
     },
     
     'tetromino': {
@@ -531,28 +936,32 @@
         return true;
       
       },
-      
-      'rotate': function ( _tetromino ) {
-        
-        var _newTetromino, _newShape = [], _cx = 0, _cy = 0;
-        
+
+      'rotateShape': function ( _shape ) {
+
+        var _newShape = [], _cx = 0, _cy = 0;
+
         while (_cy < 4) {
-          
+
           _newShape[_cy] = [];
-          
           _cx = 0;
-          
+
           while (_cx < 4) {
-            
-            _newShape[_cy][_cx] = _tetromino.shape[3-_cx][_cy];
-            
+            _newShape[_cy][_cx] = _shape[3 - _cx][_cy];
             _cx++;
-            
           }
-          
+
           _cy++;
-          
+
         }
+
+        return _newShape;
+
+      },
+
+      'rotate': function ( _tetromino ) {
+
+        var _newTetromino, _newShape = this.rotateShape(_tetromino.shape);
         
         _newTetromino = new tetromino(_tetromino.position, _tetromino.number, _tetromino.colour, _newShape);
         
@@ -775,8 +1184,9 @@
         while (--_count >= 0) {
           
           if (tetris.line.isFull(_count)) {
-            tetris.speedup();
             tetris.line.clear(_count);
+            tetris.lines++;
+            tetris.updateProgress();
           }
           
         }
@@ -871,11 +1281,7 @@
   };
   
   $(window).on('load', function (  ) {
-    
-    $('body *').removeElements();
-    
-    $('body').createElement('board');
-    
+
     window.tetris = new game([14, 20]);
     
     $(document).on('keydown', function ( _event ) {
@@ -917,5 +1323,48 @@
  </head>
  <body>
   <noscript>You must have JavaScript turned on.</noscript>
+  <main class="game-shell">
+    <section class="game-card" aria-label="Tetris game">
+      <div class="game-layout">
+        <div class="board-wrap">
+          <board aria-label="Tetris game board"></board>
+          <div class="next-piece-panel">
+            <p class="panel-label">NEXT</p>
+            <div class="next-piece-well" role="img" aria-label="Preview of the next block">
+              <tetromino id="next-piece-shape"></tetromino>
+            </div>
+          </div>
+        </div>
+        <aside class="guide-panel">
+          <div class="level-card">
+            <div class="level-heading">
+              <span class="panel-label">LEVEL</span>
+              <span class="level-number" id="level-number" aria-live="polite">1</span>
+            </div>
+            <div class="level-progress" id="level-progress" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+              <span id="level-progress-bar"></span>
+            </div>
+            <p class="level-caption"><span id="lines-to-next">0</span> of 10 lines to next level</p>
+          </div>
+          <p class="panel-label">HOW TO PLAY</p>
+          <h2>Make room.</h2>
+          <div class="control-list">
+            <div class="control-row"><span class="key-group"><kbd>←</kbd><kbd>→</kbd></span><span>Move</span></div>
+            <div class="control-row"><span class="key-group"><kbd>↑</kbd></span><span>Rotate</span></div>
+            <div class="control-row"><span class="key-group"><kbd>↓</kbd></span><span>Drop faster</span></div>
+            <div class="control-row"><span class="key-group"><kbd>P</kbd></span><span>Pause</span></div>
+          </div>
+          <div class="tip">
+            <strong>Little tip</strong>
+            Clear a full row to make space and speed things up.
+          </div>
+        </aside>
+      </div>
+      <footer class="game-footer">
+        <span>Use arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+        <span>One line at a time.</span>
+      </footer>
+    </section>
+  </main>
  </body>
 </html>
