@@ -29,6 +29,19 @@
     top:50%;
     width:350px
   }
+
+  #game-over {
+    background:rgba(255,255,255,.9);
+    color:#a00;
+    font:bold 28px/1.2 Verdana,sans-serif;
+    left:0;
+    padding:20px 0;
+    position:absolute;
+    text-align:center;
+    top:50%;
+    transform:translateY(-50%);
+    width:100%;
+  }
   
   tetromino {
     display:block;
@@ -399,6 +412,14 @@
       tetris.go();
       
     },
+
+    'showGameOver': function (  ) {
+
+      tetris.over = true;
+      tetris.paused = true;
+      $('board').createElement('div', {'id':'game-over', 'textContent':'Game over'});
+
+    },
     
     'go': function (  ) {
       
@@ -439,8 +460,7 @@
             if (!tetris.tetromino.isLegal(tetris.tetrominoes[_number])) {
 
               tetris.current = null;
-              tetris.over = true;
-              tetris.paused = true;
+              tetris.showGameOver();
 
             } else {
             
@@ -451,8 +471,7 @@
             
           } else {
 
-            tetris.over = true;
-            tetris.paused = true;
+            tetris.showGameOver();
 
           }
         
