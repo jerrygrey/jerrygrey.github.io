@@ -345,6 +345,10 @@
     this.grid = [];
     
     this.timeout = 300;
+
+    this.paused = false;
+
+    this.over = false;
     
     var _cx = 0, _cy = 0;
     
@@ -398,7 +402,7 @@
     
     'go': function (  ) {
       
-      if (!tetris.paused) {
+      if (!tetris.paused && !tetris.over) {
         
         if (tetris.current !== null && tetris.tetromino.move(tetris.tetrominoes[tetris.current], 'down')) {
           
@@ -431,9 +435,25 @@
               }
               
             }
+
+            if (!tetris.tetromino.isLegal(tetris.tetrominoes[_number])) {
+
+              tetris.current = null;
+              tetris.over = true;
+              tetris.paused = true;
+
+            } else {
             
-            setTimeout(tetris.go, tetris.timeout);
+              tetris.tetromino.apply(tetris.tetrominoes[_number], null);
+              setTimeout(tetris.go, tetris.timeout);
+
+            }
             
+          } else {
+
+            tetris.over = true;
+            tetris.paused = true;
+
           }
         
         }
@@ -516,21 +536,23 @@
       
       'clear': function ( _tetromino, _row ) {
         
-        var _newTetromino, _newShape = [], _count = 4;
+        var _newTetromino, _newShape = [], _count = 0;
         
         _row = _row - _tetromino.position[1];
         
-        while (--_count > 0) {
-          
-          if (_count <= _row) {
-            _newShape[_count] = _tetromino.shape[_count-1].slice(0);
-          } else {
+        while (_count < 4) {
+
+          if (_count < _row) {
             _newShape[_count] = _tetromino.shape[_count].slice(0);
+          } else if (_count < 3) {
+            _newShape[_count] = _tetromino.shape[_count + 1].slice(0);
+          } else {
+            _newShape[_count] = [0,0,0,0];
           }
+
+          _count++;
           
         }
-        
-        _newShape[0] = [0,0,0,0];
         
         _newTetromino = new tetromino(_tetromino.position, _tetromino.number, _tetromino.colour, _newShape);
         
@@ -711,6 +733,10 @@
     'line': {
       
       'check': function (  ) {
+
+        if (tetris.paused || tetris.over) {
+          return;
+        }
         
         var _count = tetris.grid.length, _length = tetris.tetrominoes.length;
         
@@ -747,7 +773,9 @@
           
         }
         
-        setTimeout(tetris.line.check, 300);
+        if (!tetris.paused && !tetris.over) {
+          setTimeout(tetris.line.check, 300);
+        }
         
       },
       
@@ -789,17 +817,22 @@
     
     'isOver': function (  ) {
       
-      var _count = 0, _total = tetris.grid[0].length, _isOver = false;
+      var _row = -1, _column = 0;
       
-      while (++_count <= _total) {
+      while (++_row < 4) {
         
-        if (tetris.grid[0][_count-1] !== null) {
-          _isOver = true;
+        _column = 0;
+
+        while (_column < tetris.grid[_row].length) {
+          if (tetris.grid[_row][_column] !== null) {
+            return true;
+          }
+          _column++;
         }
         
       }
       
-      return _isOver;
+      return false;
       
     }
     
@@ -822,8 +855,13 @@
       var _code = _event.keyCode || _event.which, _key = String.fromCharCode(_code).toLowerCase();
       
       if (_key === 'p' || _code === 19) {
-        tetris.paused = !tetris.paused;
-      } else if (tetris.current !== null) {
+        if (!tetris.over) {
+          tetris.paused = !tetris.paused;
+          if (!tetris.paused) {
+            setTimeout(tetris.line.check, 300);
+          }
+        }
+      } else if (tetris.current !== null && !tetris.paused && !tetris.over) {
         
         if (_key === 's' || _code === 40) {
           tetris.tetromino.move(tetris.tetrominoes[tetris.current], 'down');
