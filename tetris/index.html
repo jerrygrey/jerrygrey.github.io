@@ -42,6 +42,14 @@
     transform:translateY(-50%);
     width:100%;
   }
+
+  #game-over button {
+    cursor:pointer;
+    display:block;
+    font: bold 16px Verdana,sans-serif;
+    margin:16px auto 0;
+    padding:8px 16px;
+  }
   
   tetromino {
     display:block;
@@ -415,9 +423,14 @@
 
     'showGameOver': function (  ) {
 
+      var _gameOver = $('board').createElement('div', {'id':'game-over', 'textContent':'Game over'});
+      var _newGame = $(_gameOver).createElement('button', {'type':'button', 'textContent':'New Game'});
+
       tetris.over = true;
       tetris.paused = true;
-      $('board').createElement('div', {'id':'game-over', 'textContent':'Game over'});
+      $(_newGame).on('click', function (  ) {
+        window.location.reload();
+      });
 
     },
     
