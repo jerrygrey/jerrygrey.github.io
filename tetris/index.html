@@ -7,15 +7,26 @@
 	<style>
   
   body {
+    --game-hue:232;
+    --accent-hue:calc(var(--game-hue) + 130);
+    --page-base:hsl(var(--game-hue),65%,93%);
+    --page-glow:hsla(var(--game-hue),70%,60%,.18);
+    --board-base:hsl(var(--game-hue),35%,10%);
+    --board-grid:hsla(var(--game-hue),50%,66%,.1);
+    --level-surface:hsl(var(--game-hue),35%,98%);
+    --level-border:hsl(var(--game-hue),25%,89%);
+    --level-accent:hsl(var(--accent-hue),65%,38%);
+    --level-accent-deep:hsl(var(--accent-hue),70%,30%);
     background:
-      radial-gradient(ellipse at 12% 0%, rgba(83, 91, 220, .07), transparent 32rem),
-      #f4f6fa;
+      radial-gradient(ellipse at 12% 0%, var(--page-glow), transparent 32rem),
+      var(--page-base);
     color:#172033;
     font:400 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     min-height:100vh;
     margin:0;
     padding:32px 16px;
     box-sizing:border-box;
+    transition:background-color 420ms ease;
   }
 
   .game-shell {
@@ -56,17 +67,18 @@
   }
 
   board {
-    background-color:#10172a;
+    background-color:var(--board-base);
     background-image:
-      linear-gradient(rgba(164,184,218,.075) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(164,184,218,.075) 1px, transparent 1px);
+      linear-gradient(var(--board-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-grid) 1px, transparent 1px);
     background-size:25px 25px;
     border-radius:12px;
-    box-shadow:0 16px 34px rgba(22,31,53,.2), inset 0 0 0 1px rgba(193,210,255,.15);
+    box-shadow:0 16px 34px rgba(22,31,53,.2), inset 0 0 0 1px hsla(var(--game-hue),55%,80%,.18);
     display:block;
     height:500px;
     overflow:hidden;
     position:relative;
+    transition:background-color 420ms ease, box-shadow 420ms ease;
     width:350px;
   }
 
@@ -176,11 +188,12 @@
   }
 
   .level-card {
-    background:#f7f9fc;
-    border:1px solid #e6eaf0;
+    background:var(--level-surface);
+    border:1px solid var(--level-border);
     border-radius:12px;
     margin-bottom:22px;
     padding:14px;
+    transition:background-color 420ms ease, border-color 420ms ease;
   }
 
   .level-heading {
@@ -194,10 +207,11 @@
   }
 
   .level-number {
-    color:#172033;
+    color:var(--level-accent);
     font-size:30px;
     font-weight:800;
     line-height:1;
+    transition:color 420ms ease;
   }
 
   .level-progress {
@@ -209,7 +223,7 @@
   }
 
   #level-progress-bar {
-    background:linear-gradient(90deg,#24b67a,#0c9461);
+    background:linear-gradient(90deg,var(--level-accent),var(--level-accent-deep));
     display:block;
     height:100%;
     transition:width 180ms ease;
@@ -220,6 +234,35 @@
     color:#748096;
     font-size:11px;
     margin:8px 0 0;
+  }
+
+  .palette-label {
+    color:#748096;
+    font-size:9px;
+    font-weight:700;
+    letter-spacing:.12em;
+    margin:12px 0 6px;
+    text-transform:uppercase;
+  }
+
+  .palette-preview {
+    display:flex;
+    gap:7px;
+  }
+
+  .palette-swatch {
+    background:linear-gradient(90deg,var(--swatch-board) 0 50%,var(--swatch-accent) 50%);
+    border-radius:5px;
+    box-shadow:0 0 0 1px var(--level-border);
+    flex:1;
+    height:16px;
+    opacity:.58;
+    transition:box-shadow 180ms ease, opacity 180ms ease;
+  }
+
+  .palette-swatch[aria-current="true"] {
+    box-shadow:0 0 0 2px var(--level-accent);
+    opacity:1;
   }
 
   .control-list {
@@ -408,7 +451,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    tetromino, #game-over button, #level-progress-bar {
+    body, board, .level-card, .level-number, .palette-swatch, tetromino, #game-over button, #level-progress-bar {
       transition:none;
     }
 
@@ -693,6 +736,10 @@
     this.paused = false;
 
     this.over = false;
+
+    this.goTimer = null;
+
+    this.lineTimer = null;
     
     var _cx = 0, _cy = 0;
     
@@ -738,11 +785,14 @@
     
     'start': function (  ) {
       
+      clearTimeout(tetris.goTimer);
+      clearTimeout(tetris.lineTimer);
+
       tetris.nextPiece = tetris.createNextPiece();
       tetris.renderNextPiece(tetris.nextPiece);
       tetris.updateProgress();
 
-      setTimeout(tetris.line.check, tetris.timeout);
+      tetris.scheduleLineCheck(tetris.timeout);
       
       tetris.go();
       
@@ -753,11 +803,42 @@
       var _gameOver = $('board').createElement('div', {'id':'game-over', 'textContent':'Game Over!'});
       var _newGame = $(_gameOver).createElement('button', {'type':'button', 'textContent':'New Game?'});
 
+      clearTimeout(tetris.goTimer);
+      clearTimeout(tetris.lineTimer);
+
       tetris.over = true;
       tetris.paused = true;
       $(_newGame).on('click', function (  ) {
-        window.location.reload();
+        tetris.reset();
       });
+
+    },
+
+    'reset': function (  ) {
+
+      var _size = tetris.size.slice(0);
+
+      clearTimeout(tetris.goTimer);
+      clearTimeout(tetris.lineTimer);
+      $('tetromino', $('board').getElement()).removeElements();
+      $('#game-over').removeElements();
+
+      window.tetris = new game(_size);
+      window.tetris.start();
+
+    },
+
+    'scheduleGo': function ( _delay ) {
+
+      clearTimeout(tetris.goTimer);
+      tetris.goTimer = setTimeout(tetris.go, _delay);
+
+    },
+
+    'scheduleLineCheck': function ( _delay ) {
+
+      clearTimeout(tetris.lineTimer);
+      tetris.lineTimer = setTimeout(tetris.line.check, _delay);
 
     },
 
@@ -839,12 +920,14 @@
     },
     
     'go': function (  ) {
+
+      tetris.goTimer = null;
       
       if (!tetris.paused && !tetris.over) {
         
         if (tetris.current !== null && tetris.tetromino.move(tetris.tetrominoes[tetris.current], 'down')) {
           
-          setTimeout(tetris.go, tetris.timeout);
+          tetris.scheduleGo(tetris.timeout);
           
         } else {
           
@@ -873,7 +956,7 @@
             } else {
             
               tetris.tetromino.apply(tetris.tetrominoes[_number], null);
-              setTimeout(tetris.go, tetris.timeout);
+              tetris.scheduleGo(tetris.timeout);
 
             }
             
@@ -885,25 +968,52 @@
         
         }
         
-      } else {
-        setTimeout(tetris.go, 500);
+      } else if (tetris.paused && !tetris.over) {
+        tetris.scheduleGo(500);
       }
       
     },
     
     'updateProgress': function (  ) {
 
-      var _linesInLevel = tetris.lines % 10,
-          _progress = _linesInLevel * 10,
+      var _linesInLevel, _linesRequired, _progress,
+          _hue, _paletteHue, _paletteAccentHue, _paletteIndex = 0,
           _levelNumber = $('#level-number').getElement(),
           _progressBar = $('#level-progress-bar').getElement(),
-          _progressTrack = $('#level-progress').getElement();
+          _progressTrack = $('#level-progress').getElement(),
+          _paletteSwatches = $('.palette-swatch').elements;
 
-      tetris.level = Math.floor(tetris.lines / 10) + 1;
+      tetris.level = tetris.lines === 0 ? 1 : Math.floor((tetris.lines - 1) / 10) + 2;
+      _linesRequired = tetris.level === 1 ? 1 : 10;
+      _linesInLevel = tetris.level === 1 ? tetris.lines : (tetris.lines - 1) % 10;
+      _progress = Math.round((_linesInLevel / _linesRequired) * 100);
       tetris.timeout = Math.max(50, tetris.baseTimeout - (tetris.level - 1) * 25);
+      _hue = (232 + (tetris.level - 1) * 47) % 360;
+      document.body.style.setProperty('--game-hue', _hue);
+
+      while (_paletteIndex < _paletteSwatches.length) {
+
+        _paletteHue = (232 + (tetris.level + _paletteIndex - 1) * 47) % 360;
+        _paletteAccentHue = (_paletteHue + 130) % 360;
+        _paletteSwatches[_paletteIndex].style.setProperty('--swatch-board', 'hsl(' + _paletteHue + ',35%,10%)');
+        _paletteSwatches[_paletteIndex].style.setProperty('--swatch-accent', 'hsl(' + _paletteAccentHue + ',65%,38%)');
+        _paletteSwatches[_paletteIndex].title = 'Level ' + (tetris.level + _paletteIndex) + ' palette';
+
+        if (_paletteIndex === 0) {
+          _paletteSwatches[_paletteIndex].setAttribute('aria-current', 'true');
+        } else {
+          _paletteSwatches[_paletteIndex].removeAttribute('aria-current');
+        }
+
+        _paletteIndex++;
+
+      }
 
       _levelNumber.textContent = tetris.level;
       $('#lines-to-next').getElement().textContent = _linesInLevel;
+      $('#lines-required').getElement().textContent = _linesRequired;
+      $('#lines-unit').getElement().textContent = _linesRequired === 1 ? 'line' : 'lines';
+      _progressTrack.setAttribute('aria-valuemax', _linesRequired);
       _progressTrack.setAttribute('aria-valuenow', _linesInLevel);
       _progressBar.style.width = _progress + '%';
 
@@ -1175,6 +1285,8 @@
       
       'check': function (  ) {
 
+        tetris.lineTimer = null;
+
         if (tetris.paused || tetris.over) {
           return;
         }
@@ -1216,7 +1328,7 @@
         }
         
         if (!tetris.paused && !tetris.over) {
-          setTimeout(tetris.line.check, 300);
+          tetris.scheduleLineCheck(300);
         }
         
       },
@@ -1296,7 +1408,7 @@
         if (!tetris.over) {
           tetris.paused = !tetris.paused;
           if (!tetris.paused) {
-            setTimeout(tetris.line.check, 300);
+            tetris.scheduleLineCheck(300);
           }
         }
       } else if (tetris.current !== null && !tetris.paused && !tetris.over) {
@@ -1341,10 +1453,17 @@
               <span class="panel-label">LEVEL</span>
               <span class="level-number" id="level-number" aria-live="polite">1</span>
             </div>
-            <div class="level-progress" id="level-progress" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+            <div class="level-progress" id="level-progress" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
               <span id="level-progress-bar"></span>
             </div>
-            <p class="level-caption"><span id="lines-to-next">0</span> of 10 lines to next level</p>
+            <p class="level-caption"><span id="lines-to-next">0</span> of <span id="lines-required">1</span> <span id="lines-unit">line</span> to next level</p>
+            <p class="palette-label">Level palettes</p>
+            <div class="palette-preview" role="img" aria-label="Current and upcoming level color palettes">
+              <span class="palette-swatch" aria-hidden="true"></span>
+              <span class="palette-swatch" aria-hidden="true"></span>
+              <span class="palette-swatch" aria-hidden="true"></span>
+              <span class="palette-swatch" aria-hidden="true"></span>
+            </div>
           </div>
           <p class="panel-label">HOW TO PLAY</p>
           <h2>Make room.</h2>
